@@ -1,6 +1,6 @@
 # PROGRESS - Spotify-SPARK
 
-Updated: 2026-11-14 by Claude Code. Rename + host change pushed; wiki synced.
+Updated: 2026-11-14 by Claude Code. 403 access guide pushed; wiki synced.
 
 ## In progress
 
@@ -11,6 +11,10 @@ Updated: 2026-11-14 by Claude Code. Rename + host change pushed; wiki synced.
 Wait for user feedback. Future commits/pushes require a new user request.
 
 ## Journal
+
+- 2026-12-01 - Antigravity - Added production `.github/` automation (uncommitted, awaiting user commit/push): replaced `.github/workflows/ci.yml` with 3 parallel jobs (`python-tests` fixing `SPOTIFY_CLIENT_ID`/`SPOTIFY_SECRET_ID`/`BASE_URL` env names, secret/`.env` guard, `compileall`, and full `pytest tests/`; `studio-tests` running `node --test tests/test_builder.js`; `security-audit` running `pip-audit` & `bandit`), added `.github/dependabot.yml`, `.github/PULL_REQUEST_TEMPLATE.md`, `.github/ISSUE_TEMPLATE/{bug_report,theme_request}.yml`, and added CI/License badges to `README.md`.
+
+- 2026-11-14 - Claude Code - Explained Spotify 403 (Development Mode; Partner Application Form requires a registered business, so no quota extension for individuals). README + wiki/Home.md now offer two paths: self-deploy or email lienthuan2004@gmail.com with name + Spotify account email. Self-deploy subsection added to wiki Development. Commits `8acbe75` on `master`, wiki `4c7cfd2`.
 
 - 2026-11-14 - Claude Code - Renamed product and repo to Spotify-SPARK (SPARK = Spotify Presence Activity Render Kit), moved production host to `spotify-spark.vercel.app`, synced GitHub wiki. Commits `b0123f2` (rename+host, Co-authored-by DanGuangLT) and `2078b80` (checkpoint) on `master`; profile README `b779d08` on `LienThuan04/main`; wiki `379231e`.
 

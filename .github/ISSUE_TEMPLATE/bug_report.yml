@@ -1,0 +1,39 @@
+name: Bug Report
+description: Report a rendering issue, Spotify API/OAuth bug, or Card Studio problem in Spotify-SPARK
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: Thank you for reporting an issue with Spotify-SPARK!
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe the unexpected behavior clearly.
+    validations:
+      required: true
+  - type: input
+    id: card_url
+    attributes:
+      label: Card query or theme parameters (optional)
+      placeholder: "?theme=spotify-card&eq_style=iso"
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - SVG View (/api/view)
+        - Card Studio (/api/callback)
+        - OAuth / Spotify Login (/api/login)
+        - Themes / Equalizers
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open ...
+        2. Select ...
+        3. See error ...

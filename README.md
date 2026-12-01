@@ -2,6 +2,9 @@
 
 # Spotify-SPARK
 
+[![CI](https://github.com/LienThuan04/Spotify-SPARK/actions/workflows/ci.yml/badge.svg)](https://github.com/LienThuan04/Spotify-SPARK/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-1db954.svg)](LICENSE)
+
 **SPARK** is the Spotify Presence Activity Render Kit: SVG cards of what is playing on Spotify, for GitHub profiles. Maintained by [LianHarman(LienThuan04)](https://github.com/LienThuan04). 15 layouts, 19 animated equalizers, rendered as plain SVG so they work inside any README.
 
 <p align="center">

@@ -1,0 +1,19 @@
+name: Theme or Feature Request
+description: Suggest a new card layout, equalizer style, or customization option for Spotify-SPARK
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: Have an idea for a new Spotify-SPARK theme, equalizer, or feature?
+  - type: textarea
+    id: idea
+    attributes:
+      label: Describe your idea
+      description: Share visual inspiration, layout ideas, or equalizer details.
+    validations:
+      required: true
+  - type: textarea
+    id: use_case
+    attributes:
+      label: Why would this help your GitHub profile README?
