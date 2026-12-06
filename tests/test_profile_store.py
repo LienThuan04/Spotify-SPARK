@@ -152,32 +152,36 @@ def test_store_load_and_save_round_trip():
     assert loaded["progress_ms"] == 45_000
 
 
-def test_get_song_info_fast_cache_hit_skips_spotify_and_firestore():
+def test_get_song_info_always_fetches_live_track_and_updates_store():
     from api import view
 
-    fresh_snapshot = {
-        "v": 1,
-        "uid": "u_fast",
-        "saved_at": time.time() - 5,
-        "is_now_playing": True,
-        "progress_ms": 30_000,
-        "duration_ms": 180_000,
-        "item": profile_store.sanitize_track_item(SAMPLE_TRACK),
+    live_payload = {
+        "currently_playing_type": "track",
+        "progress_ms": 12_000,
+        "item": {
+            **SAMPLE_TRACK,
+            "name": "Amor Na Praia",
+            "artists": [{"name": "Flame Runner"}],
+            "uri": "spotify:track:999999",
+            "duration_ms": 88_000,
+        },
     }
     mock_store = MagicMock()
-    mock_store.load.return_value = fresh_snapshot
 
     with patch("api.view.profile_store.profile_store_from_env", return_value=mock_store), patch(
-        "api.view.get_access_token"
-    ) as mock_tok, patch("api.view.spotify.get_now_playing") as mock_now:
-        item, is_playing, progress_ms, duration_ms = view.get_song_info("u_fast", False)
+        "api.view.get_access_token", return_value="access_ok"
+    ) as mock_tok, patch("api.view.spotify.get_now_playing", return_value=live_payload):
+        item, is_playing, progress_ms, duration_ms = view.get_song_info("u_live", False)
 
-    assert item["name"] == "MONTAGEM ZORA"
+    assert item["name"] == "Amor Na Praia"
     assert is_playing is True
-    assert 34_000 <= progress_ms <= 37_000
-    assert duration_ms == 180_000
-    mock_tok.assert_not_called()
-    mock_now.assert_not_called()
+    assert progress_ms == 12_000
+    assert duration_ms == 88_000
+    mock_tok.assert_called_once_with("u_live")
+    mock_store.load.assert_not_called()
+    mock_store.save.assert_called_once()
+    saved_args = mock_store.save.call_args[0]
+    assert saved_args[1]["name"] == "Amor Na Praia"
 
 
 def test_get_song_info_falls_back_to_stale_store_on_spotify_429():
@@ -230,10 +234,8 @@ def test_get_song_info_show_offline_preserves_cached_recent_track_and_re_raises_
         res = view.get_song_info("u_off", True)
 
     assert res == (None, False, None, None)
-    mock_store.save.assert_called_once()
-    saved_args = mock_store.save.call_args[0]
-    assert saved_args[1]["name"] == "MONTAGEM ZORA"
-    assert saved_args[2] is False
+    mock_store.load.assert_not_called()
+    mock_store.save.assert_not_called()
 
     # Revoked token still raises InvalidTokenError instead of silently serving stale track.
     with patch("api.view.profile_store.profile_store_from_env", return_value=mock_store), patch(

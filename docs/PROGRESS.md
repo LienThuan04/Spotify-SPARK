@@ -1,6 +1,6 @@
 # PROGRESS - Spotify-SPARK
 
-Updated: 2026-12-06 by Antigravity. Added optional Upstash Redis / Vercel KV track cache (`KV_REST_API_URL`, `KV_REST_API_TOKEN`, `PROFILE_STORE=off`) & upstream Spotify timeout/429 resilience; local tests pass.
+Updated: 2026-12-06 by Antigravity. Switched KV/Upstash track store (`KV_REST_API_URL`, `KV_REST_API_TOKEN`, `PROFILE_STORE=off`) to live-first with last-known-good fallback on 429/5xx/timeouts so track switches always appear immediately; local tests pass.
 
 ## In progress
 
@@ -12,11 +12,14 @@ Wait for user commit/push approval on `master`.
 
 ## Journal
 
-- 2026-12-06 - Antigravity - Added optional server-side Upstash Redis / Vercel KV durable track snapshot store (`KV_REST_API_URL`/`KV_REST_API_TOKEN` or `UPSTASH_REDIS_REST_URL`/`UPSTASH_REDIS_REST_TOKEN`, disabled with `PROFILE_STORE=off`) and upstream error resilience (uncommitted, awaiting user commit/push):
-  - Created [util/profile_store.py](../util/profile_store.py) (pure `requests`, zero new dependencies): stores sanitized public display track metadata for 7 days (`spark:track:v1:{uid}`), serves repeated renders inside a 25s fresh window with zero Firestore/Spotify latency, and validates Spotify CDN artwork URLs + `spotify:` URIs strictly.
+- 2026-12-06 - Antigravity - Switched [api/view.py](../api/view.py) `get_song_info()` to live-first + durable fallback (matching `Discord-PULSE` and `Waka-TRACE`):
+  - Removed the 25s cache-first `store.load()` short-circuit before calling Spotify so every live render fetches the user's current track first and updates Redis only on successful track/episode results (`show_offline=true` idle responses no longer overwrite recent tracks).
+  - Updated [util/profile_store.py](../util/profile_store.py) docstring, [tests/test_profile_store.py](../tests/test_profile_store.py), [.env.example](../.env.example), [README.md](../README.md), and [wiki/Home.md](../wiki/Home.md).
+
+- 2026-12-06 - Antigravity - Added optional server-side Upstash Redis / Vercel KV durable track snapshot store (`KV_REST_API_URL`/`KV_REST_API_TOKEN` or `UPSTASH_REDIS_REST_URL`/`UPSTASH_REDIS_REST_TOKEN`, disabled with `PROFILE_STORE=off`) and upstream error resilience:
+  - Created [util/profile_store.py](../util/profile_store.py) (pure `requests`, zero new dependencies): stores sanitized public display track metadata for 7 days (`spark:track:v1:{uid}`) and validates Spotify CDN artwork URLs + `spotify:` URIs strictly.
   - Hardened [util/spotify.py](../util/spotify.py) with `REQUEST_TIMEOUT=6` and `SpotifyUpstreamError` (handling `403`, `429`, `5xx`, timeouts and non-JSON replies cleanly while keeping `401 InvalidTokenError` distinct).
-  - Updated [api/view.py](../api/view.py) (`get_song_info`) to serve fresh cached snapshots immediately, retry once on stale token `401` rejections, preserve recent tracks when `show_offline=true`, fall back to the last-known-good snapshot on transient Spotify/Firestore failures instead of throwing `500`, and removed the raw `print(access_token)`.
-  - Updated [.env.example](../.env.example), [README.md](../README.md), [wiki/Home.md](../wiki/Home.md), and added [tests/test_profile_store.py](../tests/test_profile_store.py).
+  - Updated [api/view.py](../api/view.py) (`get_song_info`) to retry once on stale token `401` rejections, fall back to the last-known-good snapshot on transient Spotify/Firestore failures instead of throwing `500`, and removed the raw `print(access_token)`.
 
 - 2026-12-01 - Antigravity - Added production `.github/` automation (uncommitted, awaiting user commit/push): replaced `.github/workflows/ci.yml` with 3 parallel jobs (`python-tests` fixing `SPOTIFY_CLIENT_ID`/`SPOTIFY_SECRET_ID`/`BASE_URL` env names, secret/`.env` guard, `compileall`, and full `pytest tests/`; `studio-tests` running `node --test tests/test_builder.js`; `security-audit` running `pip-audit` & `bandit`), added `.github/dependabot.yml`, `.github/PULL_REQUEST_TEMPLATE.md`, `.github/ISSUE_TEMPLATE/{bug_report,theme_request}.yml`, and added CI/License badges to `README.md`.
 

@@ -431,13 +431,6 @@ def _fetch_live_song_info(access_token, show_offline):
 
 def get_song_info(uid, show_offline):
     store = profile_store.profile_store_from_env()
-    cached = store.load(uid) if store else None
-    if cached is not None:
-        c_item, c_playing, c_prog, c_dur, is_fresh = profile_store.snapshot_to_song_info(
-            cached, show_offline
-        )
-        if is_fresh and (c_playing or show_offline or c_item is not None):
-            return c_item, c_playing, c_prog, c_dur
 
     try:
         access_token = get_access_token(uid)
@@ -457,25 +450,14 @@ def get_song_info(uid, show_offline):
                 access_token, show_offline
             )
 
-        if store is not None:
-            if item is not None:
-                store.save(uid, item, is_now_playing, progress_ms, duration_ms)
-            elif show_offline and cached and cached.get("item"):
-                # Keep the last known recent track for show_offline=false embeds.
-                store.save(
-                    uid,
-                    cached["item"],
-                    False,
-                    None,
-                    cached.get("duration_ms"),
-                )
-            else:
-                store.save(uid, None, False, None, None)
+        if store is not None and item is not None:
+            store.save(uid, item, is_now_playing, progress_ms, duration_ms)
 
         return item, is_now_playing, progress_ms, duration_ms
     except spotify.InvalidTokenError:
         raise
     except Exception:
+        cached = store.load(uid) if store is not None else None
         if cached is not None:
             return profile_store.snapshot_to_song_info(
                 cached, show_offline, stale_fallback=True

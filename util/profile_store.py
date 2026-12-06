@@ -1,10 +1,15 @@
-"""Durable "last good track snapshot" store for Spotify-SPARK.
+"""Durable "last good track snapshot" fallback store for Spotify-SPARK.
 
 Backed by Upstash Redis / Vercel KV over its REST API (`requests` only, zero
 extra runtime dependencies). Activates automatically when
 `KV_REST_API_URL`/`KV_REST_API_TOKEN` or
 `UPSTASH_REDIS_REST_URL`/`UPSTASH_REDIS_REST_TOKEN` are set; setting
 `PROFILE_STORE=off` disables it cleanly.
+
+Normal renders always fetch the live track from Spotify first and persist
+the result so any transient `429` rate limit, `5xx`, timeout, or Firestore
+error falls back cleanly to the last known good track without blocking
+live track switches.
 
 Entries store only public display fields (track/episode title, artist/show,
 Spotify URI, duration/progress, and allowlisted Spotify CDN artwork URLs) —
