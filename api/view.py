@@ -14,7 +14,7 @@ from PIL import Image, ImageFile
 from time import time
 
 import io
-from util import spotify
+from util import profile_store, spotify
 import random
 import requests
 import functools
@@ -366,7 +366,6 @@ def get_access_token(uid):
 
     current_ts = int(time())
     access_token = token_info.get("access_token", None)
-    print(access_token)
 
     # Check token expired
     expired_ts = token_info.get("expired_ts")
@@ -402,48 +401,86 @@ def get_access_token(uid):
     return access_token
 
 
-def get_song_info(uid, show_offline):
-    access_token = get_access_token(uid)
-
-    item = None
-    is_now_playing = False
-    progress_ms = None
-    duration_ms = None
-
-    # Handle refrest_token revoke or invalid token
-    if access_token is None:
-        raise spotify.InvalidTokenError("Invalid Spotify access_token or refresh_token")
-
+def _fetch_live_song_info(access_token, show_offline):
     data = spotify.get_now_playing(access_token)
 
-    if data:
+    if data and data.get("item"):
         item = data["item"]
-        item["currently_playing_type"] = data["currently_playing_type"]
-        is_now_playing = True
-
-        # Extract progress data for currently playing tracks
+        item["currently_playing_type"] = data.get("currently_playing_type", "track")
         progress_ms = data.get("progress_ms")
-        if item and item.get("duration_ms"):
-            duration_ms = item["duration_ms"]
-    elif show_offline:
+        duration_ms = item.get("duration_ms")
+        return item, True, progress_ms, duration_ms
+
+    if show_offline:
         return None, False, None, None
-    else:
-        recent_plays = spotify.get_recently_play(access_token)
-        size_recent_play = len(recent_plays["items"])
 
-        # Handle empty recently play, should offline
-        if size_recent_play == 0:
-            return None, False, None, None
+    recent_plays = spotify.get_recently_play(access_token)
+    recent_items = (recent_plays or {}).get("items") or []
+    size_recent_play = len(recent_items)
 
-        idx = random.randint(0, size_recent_play - 1)
-        item = recent_plays["items"][idx]["track"]
-        item["currently_playing_type"] = "track"
-        is_now_playing = False
-        # No progress data for recently played tracks, but get duration
-        if item and item.get("duration_ms"):
-            duration_ms = item["duration_ms"]
+    # Handle empty recently play, should offline
+    if size_recent_play == 0:
+        return None, False, None, None
 
-    return item, is_now_playing, progress_ms, duration_ms
+    idx = random.randint(0, size_recent_play - 1)
+    item = recent_items[idx]["track"]
+    item["currently_playing_type"] = "track"
+    duration_ms = item.get("duration_ms") if item and item.get("duration_ms") else None
+    return item, False, None, duration_ms
+
+
+def get_song_info(uid, show_offline):
+    store = profile_store.profile_store_from_env()
+    cached = store.load(uid) if store else None
+    if cached is not None:
+        c_item, c_playing, c_prog, c_dur, is_fresh = profile_store.snapshot_to_song_info(
+            cached, show_offline
+        )
+        if is_fresh and (c_playing or show_offline or c_item is not None):
+            return c_item, c_playing, c_prog, c_dur
+
+    try:
+        access_token = get_access_token(uid)
+        if access_token is None:
+            raise spotify.InvalidTokenError("Invalid Spotify access_token or refresh_token")
+
+        try:
+            item, is_now_playing, progress_ms, duration_ms = _fetch_live_song_info(
+                access_token, show_offline
+            )
+        except spotify.InvalidTokenError:
+            delete_cache_token_info(uid)
+            access_token = get_access_token(uid)
+            if access_token is None:
+                raise
+            item, is_now_playing, progress_ms, duration_ms = _fetch_live_song_info(
+                access_token, show_offline
+            )
+
+        if store is not None:
+            if item is not None:
+                store.save(uid, item, is_now_playing, progress_ms, duration_ms)
+            elif show_offline and cached and cached.get("item"):
+                # Keep the last known recent track for show_offline=false embeds.
+                store.save(
+                    uid,
+                    cached["item"],
+                    False,
+                    None,
+                    cached.get("duration_ms"),
+                )
+            else:
+                store.save(uid, None, False, None, None)
+
+        return item, is_now_playing, progress_ms, duration_ms
+    except spotify.InvalidTokenError:
+        raise
+    except Exception:
+        if cached is not None:
+            return profile_store.snapshot_to_song_info(
+                cached, show_offline, stale_fallback=True
+            )[:4]
+        return None, False, None, None
 
 
 def apply_card_cache(resp):

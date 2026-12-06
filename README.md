@@ -33,10 +33,11 @@
 > This deployment runs in Spotify Development Mode, so only registered users can connect.
 > You have two options:
 >
-> 1. **Self-deploy (recommended, free)** — fork this repo, create your own Spotify app in the
->    [Spotify Developer Dashboard](https://developer.spotify.com/dashboard), and deploy with your own
->    `SPOTIFY_CLIENT_ID` / `SPOTIFY_SECRET_ID`. Your app, your users. See
->    [Development](https://github.com/LienThuan04/Spotify-SPARK/wiki#development).
+>    1. **Self-deploy (recommended, free)** — fork this repo, create your own Spotify app in the
+>       [Spotify Developer Dashboard](https://developer.spotify.com/dashboard), and deploy with your own
+>       `SPOTIFY_CLIENT_ID` / `SPOTIFY_SECRET_ID` (plus optional server-side `KV_REST_API_URL` /
+>       `KV_REST_API_TOKEN` for fast Redis caching and `PROFILE_STORE=off` to disable it). Your app, your users. See
+>       [Development](https://github.com/LienThuan04/Spotify-SPARK/wiki#development).
 > 2. **Request access** — email [lienthuan2004@gmail.com](mailto:lienthuan2004@gmail.com) with the
 >    subject `Spotify-SPARK access request` and include:
 >    - your name,

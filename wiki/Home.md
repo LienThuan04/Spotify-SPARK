@@ -211,7 +211,7 @@ it is free on Vercel's hobby tier:
    JSON key, and base64-encode it (see [Setting up Firebase](#setting-up-firebase)).
 4. **Vercel** — import your fork, set environment variables `SPOTIFY_CLIENT_ID`,
    `SPOTIFY_SECRET_ID`, `BASE_URL` (`https://<your-vercel-url>/api`), `FIREBASE`, and
-   optionally `FEEDBACK_URL`, then deploy.
+   optionally `FEEDBACK_URL` plus server-side `KV_REST_API_URL` / `KV_REST_API_TOKEN` (or `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN`; set `PROFILE_STORE=off` to disable) to cache the last-known-good track across refreshes and Spotify `429`/timeout errors, then deploy.
 5. **Register users** — in your Spotify app's **User Management**, add each Spotify account
    (name + email) that may connect via `<your-vercel-url>/api/login`.
 
